@@ -5,7 +5,7 @@
  */
 
 import type { ConfigPlugin } from "@expo/config-plugins";
-import { withXcodeProject } from "@expo/config-plugins";
+import { WarningAggregator, withXcodeProject } from "@expo/config-plugins";
 
 import {
   IOS_DATADOG_CI_EXPORT,
@@ -75,6 +75,18 @@ const withIosSourcemaps =
       const [beforeScript, afterScript] = bundlePhase.shellScript.split(
         isQuoted ? QUOTED_BUNDLE_COMMAND : BUNDLE_COMMAND
       );
+      if (afterScript === undefined) {
+        /**
+         * The bundle phase was customized and no longer calls
+         * react-native-xcode.sh the way the Expo template does. Leave it
+         * untouched rather than writing a broken script.
+         */
+        WarningAggregator.addWarningIOS(
+          "expo-datadog",
+          'Could not find the React Native bundle command in the "Bundle React Native code and images" build phase, so sourcemaps will not be uploaded to Datadog. Add the `datadog-ci react-native xcode` command to this phase manually, or set `iosSourcemaps` to `false` to silence this warning.'
+        );
+        return config;
+      }
       const datadogScript = `${IOS_SOURCEMAP_FILE_EXPORT}\\n ${getDatadogXCodeCommand(
         options.serviceName,
         isQuoted
