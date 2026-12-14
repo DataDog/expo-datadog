@@ -4,7 +4,7 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
-import { withXcodeProject } from "@expo/config-plugins";
+import { WarningAggregator, withXcodeProject } from "@expo/config-plugins";
 
 import withIosSourcemaps from "../withIosSourcemaps/withIosSourcemaps";
 import expoSdk58Project from "./__fixtures__/expoSdk58ProjectPbxproj.json";
@@ -94,6 +94,26 @@ describe("withIosSourcemaps", () => {
       mockXcodeProject(first.xcodeProject);
       const second = (await withIosSourcemaps({})(createFakeConfig())) as any;
       expect(second.xcodeProject.shellScript).toBe(shellScript);
+    });
+  });
+  describe("when the bundle command cannot be found", () => {
+    afterEach(() => {
+      jest.restoreAllMocks();
+    });
+    it("leaves the build phase untouched and warns", async () => {
+      const addWarningIOS = jest
+        .spyOn(WarningAggregator, "addWarningIOS")
+        .mockImplementation(() => {});
+      const shellScript = '"set -e\\n./scripts/custom-bundle.sh\\n"';
+      mockXcodeProject({ ...pristineProject, shellScript });
+      const result = (await withIosSourcemaps({
+        serviceName: "com.company.app",
+      })(createFakeConfig())) as any;
+      expect(result.xcodeProject.shellScript).toBe(shellScript);
+      expect(addWarningIOS).toHaveBeenCalledWith(
+        "expo-datadog",
+        expect.stringContaining("iosSourcemaps")
+      );
     });
   });
   describe("on projects implementing Sentry", () => {
