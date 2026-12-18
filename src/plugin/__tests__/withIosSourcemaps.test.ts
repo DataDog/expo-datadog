@@ -110,4 +110,24 @@ describe("withIosSourcemaps", () => {
       expect(result.xcodeProject.shellScript).toMatchSnapshot();
     });
   });
+  describe("SOURCEMAP_FILE export", () => {
+    it.each([
+      ["pristine", pristineProject],
+      ["Expo SDK 58+", expoSdk58Project],
+      ["Sentry", sentryProject],
+    ])(
+      "keeps a SOURCEMAP_FILE that is already set on %s project",
+      async (_, project) => {
+        mockXcodeProject(project);
+        const result = (await withIosSourcemaps({})(createFakeConfig())) as any;
+        const { shellScript } = result.xcodeProject;
+        expect(shellScript).toContain(
+          "export SOURCEMAP_FILE=${SOURCEMAP_FILE:-$DERIVED_FILE_DIR/main.jsbundle.map}\\n"
+        );
+        expect(shellScript).not.toContain(
+          "export SOURCEMAP_FILE=$DERIVED_FILE_DIR/main.jsbundle.map"
+        );
+      }
+    );
+  });
 });
