@@ -4,8 +4,12 @@
  * Copyright 2016-Present Datadog, Inc.
  */
 
+/**
+ * Keeps a SOURCEMAP_FILE that is already set (for instance by EAS Build when
+ * `uploadSourceMaps` is enabled) and falls back to the derived files directory.
+ */
 export const IOS_SOURCEMAP_FILE_EXPORT =
-  "export SOURCEMAP_FILE=$DERIVED_FILE_DIR/main.jsbundle.map";
+  "export SOURCEMAP_FILE=${SOURCEMAP_FILE:-$DERIVED_FILE_DIR/main.jsbundle.map}";
 
 export const IOS_DATADOG_CI_EXPORT = `
 if [[ -z "$DATADOG_CI_EXEC" ]]; then
